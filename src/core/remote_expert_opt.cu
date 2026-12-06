@@ -11,7 +11,7 @@
 namespace strata::core {
 namespace {
 constexpr int64_t H = strata::kernels::cpu::H;
-constexpr int K = 10, MAXT = strata::kernels::cpu::MAXT, CAP = MAXT * K;
+constexpr int K = strata::core::kCompiledGeometry.n_expert_used, MAXT = strata::kernels::cpu::MAXT, CAP = MAXT * K;
 struct ReduceMeta { int32_t row[CAP]; float weight[CAP]; };
 
 bool check(cudaError_t status, std::string& err) {

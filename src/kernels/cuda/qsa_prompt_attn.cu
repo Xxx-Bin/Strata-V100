@@ -28,8 +28,8 @@
 namespace strata::kernels {
 namespace {
 
-constexpr int HD = 256;           // head_dim
-constexpr int G = 12;             // query heads per KV head
+constexpr int HD = strata::core::kCompiledGeometry.head_dim;           // head_dim
+constexpr int G = strata::core::kCompiledGeometry.n_head / strata::core::kCompiledGeometry.n_head_kv;  // query heads per KV head
 static_assert(HD == strata::core::kCompiledGeometry.head_dim && G == strata::core::kCompiledGeometry.n_head / strata::core::kCompiledGeometry.n_head_kv, "qsa_prompt_attn is compiled for core/geometry.hpp");
 #ifndef D1_CH
 #define D1_CH 32
@@ -2498,6 +2498,12 @@ bool qsa_prompt_attn_batch(const float* q, const QsaAttnPools& pools, const int3
 #endif
     if (s.head_dim != HD || s.n_head != (int64_t) G * s.n_head_kv || cap <= 0 || !ids || !steps || !pools.page_table)
         return false;
+    // The Volta m8n8k4 prompt kernel pads 12 query heads per KV head into one M16 tile and is bit-checked at that
+    // shape; the 8-head q4_lite shape returns non-finite logits once a cell chunk holds 8 or more cells (72+ token
+    // prompts), so it takes the FP32 prompt attention until the m8n8k4 path is fixed for 8 heads.  The prompt
+    // attention is a small part of a V100 prefill (the experts' PCIe stream dominates), and the decode path is
+    // unaffected.
+    if (volta && G != 12) return false;
     cudaStream_t st = (cudaStream_t) stream;
     if (pools.k_q4 != nullptr) {   // Q4_0 K and V (--kv q4_0): mode 4.  STRATA_PROMPT_ATTN_Q4=0: the old kernel (A/B)
         static const bool q4_off = [] {

@@ -55,6 +55,9 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
 endif()
 
 option(STRATA_ENABLE_CUDA "Build the CUDA targets (Phase 2+)" OFF)
+# -DSTRATA_GEOMETRY=<name>: the model shape the kernels are compiled for (include/strata/core/geometries/<name>.hpp;
+# default flash_next, which adds no flag).  Must run before any target is declared.
+include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/strata_geometry.cmake)
 # AMD gfx906 (MI50, wave64): the same .cu sources compiled as HIP through the gfx906 compat layer.  The CUDA runtime and
 # cuBLAS names are mapped by the headers in include/strata/platform/hip_compat/, which go first on the include path,
 # and CUDA::cudart / CUDA::cublas become aliases of HIP's targets, so every CUDA target below stays as it is.  This is

@@ -1,0 +1,64 @@
+{
+ "exe": "build-q4lite/strata",
+ "args": [
+  "--pack",
+  "/path/to/qwen4-35b/pack-trunk40",
+  "--native",
+  "/path/to/qwen4-35b/qwen4-35b-a3b-trunk40.gguf",
+  "--native-dense-gguf",
+  "/path/to/qwen4-35b/qwen4-35b-a3b-trunk40.gguf",
+  "--ple-gguf",
+  "/path/to/qwen4-35b/UD-Q4_K_S/Qwen4-35B-A3B-UD-Q4_K_S-00002-of-00002.gguf",
+  "--expert-profile",
+  "/path/to/qwen4-35b/expert-profile.bin",
+  "--expert-profile-save",
+  "/path/to/qwen4-35b/expert-profile.bin",
+  "--expert-cache",
+  "auto",
+  "--prefill",
+  "2048",
+  "--spec",
+  "4",
+  "--max-context",
+  "32768",
+  "--kv",
+  "int8",
+  "--vram-reserve-mib",
+  "512",
+  "--ple-io",
+  "ram",
+  "--short-read",
+  "32768"
+ ],
+ "cwd": "/path/to/strata-v100",
+ "tokenizer": "/path/to/qwen4-35b/pack-trunk40/tokenizer",
+ "model_name": "qwen4-35b-a3b",
+ "lib_dirs": [
+  "/usr/local/cuda-12.8/bin",
+  "/usr/local/cuda-12.8/lib64"
+ ],
+ "port": 8092,
+ "host": "127.0.0.1",
+ "parallel": 1,
+ "gpu": [
+  0
+ ],
+ "env": {
+  "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+  "CUDA_VISIBLE_DEVICES": "0",
+  "STRATA_NO_ARENA_THP": "1",
+  "STRATA_HC_V100": "1",
+  "STRATA_QFUSE": "1"
+ },
+ "reasoning_effort": "low",
+ "sampling": {
+  "temperature": 1.0,
+  "top_p": 0.95,
+  "top_k": 20,
+  "min_p": 0.0,
+  "presence_penalty": 0.0,
+  "frequency_penalty": 0.0,
+  "repetition_penalty": 1.0
+ },
+ "answer_room": false
+}
