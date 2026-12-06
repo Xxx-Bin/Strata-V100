@@ -36,6 +36,10 @@ python tools/iq_pack.py --gguf qwen4-35b-a3b-trunk40.gguf --out pack-trunk40 --c
 
 # 3. the expert ranking (40 layers x 256 experts)
 python tools/make_profile.py --no-base --n-layer 40 --n-expert 256 --out expert-profile.bin
+
+# 4. optional, after representative traffic: rank the experts the runs really used. Add
+#    `--dump-routing routes.bin` to the engine, send a few real requests, then:
+python tools/make_profile.py --no-base --n-layer 40 --n-expert 256 routes.bin --out expert-profile.bin
 ```
 
 `--ple-gguf` points at shard 2 (the file that holds `per_layer_token_embd.weight`), and
@@ -64,15 +68,28 @@ locked in RAM, `--short-read 32768`, thinking off, temperature 0. Single runs, n
 
 | Test | Result |
 | --- | ---: |
-| short chat, 100 new tokens (38-token prompt) | 58.5 tok/s decode |
+| chat, 128-token replies (three prompts, medians of two interleaved rounds) | 66.2 / 73.5 / 73.7 tok/s decode; 68.1 on a 1.3K-token agent turn |
 | 3,201-token prompt | 167.9 tok/s read (19.1 s), 34.4 tok/s on its 24-token reply |
 | 12,655-token prompt | 222.8 tok/s read (57.5 s) |
 | expert cache, 3.2K read | 72.4 % hits (5,352 / 7,397) |
 | expert cache, first short window | 67.1 % hits (613 / 914) |
 | MTP Q2_0 drafter on vs off | 45.5 vs 58.5 tok/s (the drafter's 1.36 GiB cuts the cache from 6,590 to 5,831 slots) |
 
-The capacity is real: 6,590 of the 10,240 (layer, expert) pairs fit the card (11.58 GiB), and the profile
-is uniform in this run, so a routing-informed profile has room to improve the hit rate.
+The capacity is real: 6,590 of the 10,240 (layer, expert) pairs fit the card (11.58 GiB). The profile in this
+run is a uniform ranking; `--expert-profile-save` lets the engine learn the ranking from real traffic.
+
+### Decode tuning (interleaved A/B, two rounds, medians)
+
+The four numbers are the three short chats and the 1.3K-token agent turn, in tok/s.
+
+| Knob | Base | With | Verdict |
+| --- | --- | --- | --- |
+| `STRATA_HC_V100=1` (the fork's one-launch V100 hyper-connection read, now at rank 256) | 61.2 / 68.0 / 69.2 / 64.0 | 66.2 / 73.5 / 73.7 / 68.1 | kept: +5-8% on all four |
+| `STRATA_VERIFY_ECAP=16` (on top of HC) | 66.2 / 73.5 / 73.7 / 68.1 | 64.1 / 73.4 / 73.6 / 68.5 | not kept: -3% on the first request, neutral after, and it changes the output |
+| `STRATA_POOL_DEP=1` (on top of HC) | 66.2 / 73.5 / 73.7 / 68.1 | 66.5 / 73.7 / 73.0 / 68.4 | not kept: within the run-to-run noise |
+| expert profile: uniform vs traced from `--dump-routing` | first request 56.7 decode / 120.4 read | first request 66.7 / 156.2; later turns +3-7 % | kept: a low-diversity workload's traces place the hot experts before the first turn |
+
+`STRATA_HC_V100=1` is in the shipped config.
 
 ## Limits
 
