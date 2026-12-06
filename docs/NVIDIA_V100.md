@@ -11,6 +11,12 @@ below state their hardware and do not establish performance on every V100 system
 
 For the separate Inkling 2 Mini Q4 engine, see [Inkling 2 Mini on two V100s](INKLING2_V100.md).
 
+For Qwen4-35B-A3B (the `q4_lite` shape), see [Qwen4-35B-A3B on a Tesla V100](QWEN4_35B_A3B_V100.md): build
+with `-DSTRATA_GEOMETRY=q4_lite` and serve the Unsloth UD-Q4_K_S GGUF after a one-time conversion. On one
+V100 at PCIe 3.0 x4 it decodes chat at 58.5 tok/s and reads 3.2K/12.7K prompts at 167.9/222.8 tok/s. The
+page has the recipe, the measured table, and the current limit (the batched prompt path is not correct at
+this shape yet, so prompts are read through the decode windows).
+
 ## Hy4-Flash Maya-S
 
 Hy4-Flash uses a separate, opt-in `strata-hy4` CUDA engine. It does not change
