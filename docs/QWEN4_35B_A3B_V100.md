@@ -68,7 +68,7 @@ locked in RAM, `--short-read 32768`, thinking off, temperature 0. Single runs, n
 
 | Test | Result |
 | --- | ---: |
-| chat, 128-token replies (three prompts, medians of two interleaved rounds) | 66.2 / 73.5 / 73.7 tok/s decode; 68.1 on a 1.3K-token agent turn |
+| chat, 128-token replies (three prompts) | 78.5 / 83.9 / 100.3 tok/s decode with `STRATA_QFUSE`; 73.1 on a 1.3K-token agent turn (base without it: 66.4 / 75.3 / 73.6 / 68.3) |
 | 3,201-token prompt | 167.9 tok/s read (19.1 s), 34.4 tok/s on its 24-token reply |
 | 12,655-token prompt | 222.8 tok/s read (57.5 s) |
 | expert cache, 3.2K read | 72.4 % hits (5,352 / 7,397) |
@@ -84,12 +84,26 @@ The four numbers are the three short chats and the 1.3K-token agent turn, in tok
 
 | Knob | Base | With | Verdict |
 | --- | --- | --- | --- |
+| `STRATA_QFUSE=1` (the q4_opt default: producers write their consumer's q8_1 image) | 66.4 / 75.3 / 73.6 / 68.3 | 78.5 / 83.9 / 100.3 / 73.1 | kept: +7-36%, the largest single decode knob |
 | `STRATA_HC_V100=1` (the fork's one-launch V100 hyper-connection read, now at rank 256) | 61.2 / 68.0 / 69.2 / 64.0 | 66.2 / 73.5 / 73.7 / 68.1 | kept: +5-8% on all four |
 | `STRATA_VERIFY_ECAP=16` (on top of HC) | 66.2 / 73.5 / 73.7 / 68.1 | 64.1 / 73.4 / 73.6 / 68.5 | not kept: -3% on the first request, neutral after, and it changes the output |
 | `STRATA_POOL_DEP=1` (on top of HC) | 66.2 / 73.5 / 73.7 / 68.1 | 66.5 / 73.7 / 73.0 / 68.4 | not kept: within the run-to-run noise |
 | expert profile: uniform vs traced from `--dump-routing` | first request 56.7 decode / 120.4 read | first request 66.7 / 156.2; later turns +3-7 % | kept: a low-diversity workload's traces place the hot experts before the first turn |
 
-`STRATA_HC_V100=1` is in the shipped config.
+`STRATA_HC_V100=1` and `STRATA_QFUSE=1` are in the shipped config.
+
+### Where a decode window goes
+
+`STRATA_DECODE_TIMING=1` on a 128-token code reply: **17.78 ms/token, 1.00 tokens/window**, 93.8 % expert-cache
+hits, 0.50 CPU expert entries and 0.00 ms of PCIe per token. The 16.9 ms of GPU work: resident expert products
+7.57, hyper-connection read 2.62, router/plan/doorbell 1.75, GDN q8+qkv 1.44, shared expert + quant 1.31,
+output projections 0.88, LM head 0.67, QSA attention 0.31, the rest in two pipeline waits. The window is
+compute-bound, not PCIe-bound: 320 resident expert products per token.
+
+1Cat-vLLM's Qwen4Exp decode gains come from TP4 with the model in 64 GB of VRAM (everything resident), FP16
+tensor-core experts, DFlash2 speculative decode and compiled graphs. On one 16 GB card at x4 the portable
+part is the q4_opt family: `STRATA_QFUSE` (on, +7-36 %), then the fused 256x8 router and the 2048-wide BF16
+GEMV unrolls, which are not in this fork yet. The TP4 graph work does not transfer.
 
 ## Limits
 
@@ -115,6 +129,8 @@ several times faster once the path is fixed.
 
 - `include/strata/core/geometries/q4_lite.hpp` + `cmake/strata_geometry.cmake`: the shape is a build
   selection, as upstream does it; the default remains Flash-Next, byte for byte.
+- The q4_lite config turns on `STRATA_QFUSE` (the q4_opt default): producers write their consumer's q8_1
+  image, removing the separate quantize passes; +7-36 % decode here.
 - The kernels and prefill host that restated Flash-Next's dimensions now read `kCompiledGeometry`
   (`n_embd`, `n_ff`, `hc_lr`, `ssm_v_heads`, `n_expert`, `n_expert_used`, `n_layers`); the top-k is no
   longer 10 in the prompt router/combine, and the prefill ring/layout checks use the compiled shape.
