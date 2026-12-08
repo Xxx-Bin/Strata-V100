@@ -30,8 +30,10 @@ template<class T> struct Device {
     void download(std::vector<T>& x) { check(cudaMemcpy(x.data(), ptr, x.size() * sizeof(T), cudaMemcpyDeviceToHost)); }
 };
 
-int run() {
-    constexpr int N = 2560, F = 640, rows = 10, capacity = rows + 2;
+// One FF width: 640 is the Flash-Next shape, 512 the q4_lite shape the prompt path used to hard-code 640 for.
+template <int F>
+int run_shape() {
+    constexpr int N = 2560, rows = 10, capacity = rows + 2;
     constexpr std::array<int, 3> offsets{0, 2, 7}, counts{2, 5, 3};
     std::vector<uint16_t> x(capacity * N);
     std::array<std::vector<uint16_t>, 3> wgu, wd;
@@ -88,7 +90,7 @@ int run() {
             dgu.upload(wgu[e]);
             dd.upload(wd[e]);
             strata::prefill::detail::fp16_expert(gemm, dx.ptr, dgu.ptr, dd.ptr, gu.ptr, dh.ptr, dm.ptr,
-                                                offsets[e], counts[e], N, false, 0, nullptr, nullptr, [] {});
+                                                offsets[e], counts[e], N, F, false, 0, nullptr, nullptr, [] {});
             // Weight scratch is reused only after this expert has completed.
             check(cudaDeviceSynchronize());
         }
@@ -105,8 +107,8 @@ int run() {
         for (int i = rows * F; i < capacity * F; ++i)
             if (h[i] != poison) ++failures;
     }
-    std::printf("FP16 expert fallback: 2 orders, 3 experts, %d output checks, failures=%d, max_abs_error=%.9g\n",
-                2 * rows * N, failures, static_cast<double>(max_error));
+    std::printf("FP16 expert fallback (n_ff %d): 2 orders, 3 experts, %d output checks, failures=%d, max_abs_error=%.9g\n",
+                F, 2 * rows * N, failures, static_cast<double>(max_error));
     return failures ? 1 : 0;
 }
 }  // namespace
@@ -117,7 +119,7 @@ int main() {
         std::puts("SKIP: no GPU device");
         return 77;
     }
-    try { return run(); }
+    try { return run_shape<640>() + run_shape<512>(); }
     catch (const std::exception& e) {
         std::fprintf(stderr, "FP16 expert fallback: %s\n", e.what());
         return 1;

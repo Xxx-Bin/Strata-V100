@@ -1,0 +1,39 @@
+{"t": 1796701461.214, "line": "INFO logit_bias=1 context=98304 kv=int8 kv_resident=0 expert_slots=3020 expert_cache_mib=5435 expert_slots_primary=3020 expert_cache_primary_mib=5435 spec=6 mtp_max=4 lookup=3 vram_free_mib=6080 cvec=0 arena_mib=18432 pool_workers=5 pcie_frac=0.36 spec_min_p=0.00 conversation_cache_mib=0 conversation_cache_slots=4 conversation_cache_min_free_mib=2560 conversation_cache_min_tokens=0 tail_role_token=-1 vram_elastic=0 conversation_cache_disk=0 conversation_cache_disk_gib=0 conversation_cache_disk_records=0 conversation_cache_disk_bytes=0 conversation_cache_disk_recoveries=0 conversation_cache_disk_corruptions=0 conversation_cache_keep_root=1 conversation_cache_disk_keep_root=1 prefill_cap=2048 prefill_stages=1 stream_all_min=1024 prefill_pipe=0 prefill_only=1 ppv=2 engine=0.1.45.15"}
+{"t": 1796701461.23, "line": "READY 98304 stop"}
+{"t": 1796701461.254, "line": "RESUME 0"}
+{"t": 1796701461.254, "line": "PP 0 65536 0"}
+{"t": 1796701462.469, "line": "PP 2048 65536 1217 1683.1"}
+{"t": 1796701463.678, "line": "PP 4096 65536 2425 1688.8"}
+{"t": 1796701464.887, "line": "PP 6144 65536 3635 1690.4"}
+{"t": 1796701466.098, "line": "PP 8192 65536 4845 1690.8"}
+{"t": 1796701467.468, "line": "PP 10240 65536 6216 1647.5"}
+{"t": 1796701468.778, "line": "PP 12288 65536 7526 1632.8"}
+{"t": 1796701470.073, "line": "PP 14336 65536 8821 1625.3"}
+{"t": 1796701471.288, "line": "PP 16384 65536 10035 1632.7"}
+{"t": 1796701472.503, "line": "PP 18432 65536 11251 1638.3"}
+{"t": 1796701473.718, "line": "PP 20480 65536 12465 1643.0"}
+{"t": 1796701474.936, "line": "PP 22528 65536 13683 1646.4"}
+{"t": 1796701476.155, "line": "PP 24576 65536 14902 1649.1"}
+{"t": 1796701477.371, "line": "PP 26624 65536 16119 1651.8"}
+{"t": 1796701478.591, "line": "PP 28672 65536 17339 1653.6"}
+{"t": 1796701479.848, "line": "PP 30720 65536 18596 1652.0"}
+{"t": 1796701481.078, "line": "PP 32768 65536 19825 1652.8"}
+{"t": 1796701482.797, "line": "PP 34816 65536 21544 1616.0"}
+{"t": 1796701484.362, "line": "PP 36864 65536 23109 1595.2"}
+{"t": 1796701486.068, "line": "PP 38912 65536 24815 1568.1"}
+{"t": 1796701487.312, "line": "PP 40960 65536 26059 1571.8"}
+{"t": 1796701488.629, "line": "PP 43008 65536 27377 1571.0"}
+{"t": 1796701489.867, "line": "PP 45056 65536 28614 1574.6"}
+{"t": 1796701491.103, "line": "PP 47104 65536 29851 1578.0"}
+{"t": 1796701492.346, "line": "PP 49152 65536 31093 1580.8"}
+{"t": 1796701493.59, "line": "PP 51200 65536 32337 1583.3"}
+{"t": 1796701494.837, "line": "PP 53248 65536 33584 1585.5"}
+{"t": 1796701496.091, "line": "PP 55296 65536 34839 1587.2"}
+{"t": 1796701497.352, "line": "PP 57344 65536 36100 1588.5"}
+{"t": 1796701498.614, "line": "PP 59392 65536 37362 1589.7"}
+{"t": 1796701499.875, "line": "PP 61440 65536 38623 1590.8"}
+{"t": 1796701501.14, "line": "PP 63488 65536 39888 1591.7"}
+{"t": 1796701502.414, "line": "PP 65535 65536 41161 1592.2"}
+{"t": 1796701502.524, "line": "REUSED 0"}
+{"t": 1796701502.562, "line": "T 24"}
+{"t": 1796701502.562, "line": "DONE 1 65536 41271.7 35.8 length 0 0 0 93 235 0 0 0.0 65536 53 chunk=0 experts_streamed=255168"}

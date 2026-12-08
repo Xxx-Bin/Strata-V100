@@ -1,0 +1,15 @@
+{"t": 1796701818.328, "line": "INFO logit_bias=1 context=98304 kv=int8 kv_resident=0 expert_slots=3711 expert_cache_mib=6679 expert_slots_primary=3711 expert_cache_primary_mib=6679 spec=6 mtp_max=4 lookup=3 vram_free_mib=313 cvec=0 arena_mib=18432 pool_workers=5 pcie_frac=0.36 spec_min_p=0.00 conversation_cache_mib=0 conversation_cache_slots=4 conversation_cache_min_free_mib=2560 conversation_cache_min_tokens=0 tail_role_token=-1 vram_elastic=0 conversation_cache_disk=0 conversation_cache_disk_gib=0 conversation_cache_disk_records=0 conversation_cache_disk_bytes=0 conversation_cache_disk_recoveries=0 conversation_cache_disk_corruptions=0 conversation_cache_keep_root=1 conversation_cache_disk_keep_root=1 prefill_cap=8192 prefill_stages=1 stream_all_min=1024 prefill_pipe=0 prefill_only=1 ppv=2 engine=0.1.45.15"}
+{"t": 1796701818.344, "line": "READY 98304 stop"}
+{"t": 1796701818.368, "line": "RESUME 0"}
+{"t": 1796701818.368, "line": "PP 0 65536 0"}
+{"t": 1796701820.928, "line": "PP 8192 65536 2562 3197.4"}
+{"t": 1796701823.574, "line": "PP 16384 65536 5208 3146.0"}
+{"t": 1796701826.295, "line": "PP 24576 65536 7929 3099.4"}
+{"t": 1796701829.093, "line": "PP 32768 65536 10727 3054.7"}
+{"t": 1796701831.967, "line": "PP 40960 65536 13600 3011.7"}
+{"t": 1796701834.931, "line": "PP 49152 65536 16565 2967.3"}
+{"t": 1796701837.986, "line": "PP 57344 65536 19620 2922.8"}
+{"t": 1796701841.13, "line": "PP 65535 65536 22763 2879.0"}
+{"t": 1796701841.373, "line": "REUSED 0"}
+{"t": 1796701841.407, "line": "T 17"}
+{"t": 1796701841.407, "line": "DONE 1 65536 23006.6 32.5 length 0 0 0 104 238 0 0 0.0 65536 49 chunk=0 experts_streamed=65504"}

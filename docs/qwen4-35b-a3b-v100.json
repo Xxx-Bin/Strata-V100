@@ -16,7 +16,7 @@
   "--expert-cache",
   "auto",
   "--prefill",
-  "2048",
+  "8192",
   "--spec",
   "4",
   "--max-context",
@@ -28,7 +28,7 @@
   "--ple-io",
   "ram",
   "--short-read",
-  "32768"
+  "0"
  ],
  "cwd": "/path/to/strata-v100",
  "tokenizer": "/path/to/qwen4-35b/pack-trunk40/tokenizer",
@@ -48,7 +48,8 @@
   "CUDA_VISIBLE_DEVICES": "0",
   "STRATA_NO_ARENA_THP": "1",
   "STRATA_HC_V100": "1",
-  "STRATA_QFUSE": "1"
+  "STRATA_QFUSE": "1",
+  "STRATA_SELECT_SIMT": "1"
  },
  "reasoning_effort": "low",
  "sampling": {

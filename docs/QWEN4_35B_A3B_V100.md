@@ -58,19 +58,25 @@ Start the server with `docs/qwen4-35b-a3b-v100.json` (paths and the API key are 
 python -m serve.server --engine strata --config docs/qwen4-35b-a3b-v100.json --port 8092
 ```
 
-The profile reads prompts through the decode windows (`--short-read 32768`); see Limits for why. The
-chat template and the tokenizer are the pack's (`qwen4` pre-tokenizer, 248,320-token vocabulary).
+The profile reads prompts through the batched prompt path (`--short-read 0`). The chat template and the
+tokenizer are the pack's (`qwen4` pre-tokenizer, 248,320-token vocabulary).
 
 ## Measured
 
 One Tesla V100-PCIE-16GB at PCIe 3.0 x4, Unsloth UD-Q4_K_S, 32K context, int8 KV, the engram table
-locked in RAM, `--short-read 32768`, thinking off, temperature 0. Single runs, not medians.
+locked in RAM, `--short-read 0`, thinking off, temperature 0. Single runs, not medians. Rows marked
+"decode windows" are from the earlier profile that read prompts through `--short-read`.
 
 | Test | Result |
 | --- | ---: |
 | chat, 128-token replies (three prompts) | 78.5 / 83.9 / 100.3 tok/s decode with `STRATA_QFUSE`; 73.1 on a 1.3K-token agent turn (base without it: 66.4 / 75.3 / 73.6 / 68.3) |
-| 3,201-token prompt | 167.9 tok/s read (19.1 s), 34.4 tok/s on its 24-token reply |
-| 12,655-token prompt | 222.8 tok/s read (57.5 s) |
+| 3,201-token prompt, decode windows | 167.9 tok/s read (19.1 s), 34.4 tok/s on its 24-token reply |
+| 12,655-token prompt, decode windows | 222.8 tok/s read (57.5 s) |
+| 2,048 / 8,192 / 32,768 / 65,536-token prompts, final profile (direct protocol) | 1,536 / 2,939 / 3,064 / 3,054 tok/s read |
+| 4,146 / 8,789 / 29,497 / 65,534-token prompts, final profile (HTTP, 64-token replies) | 2,215 / 2,379 / 2,938 / 2,889 tok/s read; 79.6 / 77.3 / 73.7 / 60.2 tok/s decode |
+| 32,768 tokens, `--prefill 8192`, `STRATA_SELECT_SIMT` off / on | 2,966 / 3,064 tok/s read (11.05 / 10.70 s) |
+| 65,536 tokens, `--prefill 2048` / `8192` | 1,588 / 2,841 tok/s read (41.3 / 23.1 s; `STRATA_SELECT_SIMT` raises the 8,192 row to 3,054) |
+| 65,536 tokens, expert cache 3,020 / 3,711 slots | 2,841 / 2,849 tok/s read: no prefill gain |
 | expert cache, 3.2K read | 72.4 % hits (5,352 / 7,397) |
 | expert cache, first short window | 67.1 % hits (613 / 914) |
 | MTP Q2_0 drafter on vs off | 45.5 vs 58.5 tok/s (the drafter's 1.36 GiB cuts the cache from 6,590 to 5,831 slots) |
@@ -107,13 +113,20 @@ GEMV unrolls, which are not in this fork yet. The TP4 graph work does not transf
 
 ## Limits
 
-**The batched prompt path is not correct at this shape yet.** Reading a prompt through it (the default,
-or `--short-read 0`) produces non-finite logits from the first window; the decode-window path is correct
-and is what the numbers above use. This is a forward-pass bug in the prompt QSA/GDN/MoE kernels at the
-q4_lite geometry, not a settings problem; it is not fixed by `--kv fp16`, `--prefill 64`,
-`STRATA_SM70_PERF=0`, `STRATA_PREFILL_CPU_SHARE=0`, or a serial GDN recurrence. Prompt reads therefore
-cost what the decode windows cost: about 170-220 tok/s on this card, against a batched read that would be
-several times faster once the path is fixed.
+**The batched prompt path is fixed.** It used to produce non-finite logits at this shape because the
+prompt expert scratch, the quantized activation rows and the SwiGLU output were sized and indexed by
+Flash-Next's hard-coded FF width 640 (gate/up 1,280) instead of the compiled shape's 512/1,024. Those
+widths now come from `kCompiledGeometry.n_ff`; the default Flash-Next build keeps 640/1,280. The
+FP16 fallback's GU buffer also held T rows instead of the T*K routed rows it is indexed by, and now
+holds T*K. The path
+streams every non-resident expert once per prompt chunk, so its throughput falls as the chunk shrinks:
+`--prefill 2048` reads 64K at 1,588 tok/s and `--prefill 8192` at 2,841 tok/s; `STRATA_SELECT_SIMT=1`
+(the tiled FP32 block scorer, already in the daily Flash-Next profile) adds 7.5 % at 64K, to 3,054.
+The profile ships both. A larger chunk borrows more cache slots from the expert cache, so the two
+settings trade against each other. A V100 that reaches its 83 C limit downclocks hard; all numbers
+above start below 60 C or 61 C. See
+[the benchmark report](../benchmarks/2026-12-07-q4lite-batched-prefill.md) for the method and numbers.
+`STRATA_MMQ_KQ=1` (the K-quant MMQ prompt kernels) measured within noise of the FP16 path on this card.
 
 - **MTP is off in the profile.** The Q2_0 drafter loads and drafts, but its VRAM takes 759 expert slots
   from the cache and the net decode is slower (45.5 against 58.5 tok/s). A larger card or a pruned drafter
