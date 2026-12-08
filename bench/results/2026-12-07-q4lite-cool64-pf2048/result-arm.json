@@ -1,0 +1,463 @@
+{
+  "protocol_version": 1,
+  "harness": "bench/run_v100_prefill.py",
+  "harness_sha256": "1241de73251a18324ddff16d522bf6933bf0f9b37709808b9fbcaf9d46c856d1",
+  "started_epoch_s": 1796701444.0339968,
+  "arm_label": "arm",
+  "build": {
+    "engine_path": "build-win-release-q4lite/strata.exe",
+    "engine_sha256": "fb05f4a2a91b9ae66c84d619b1722985ada15a2f1afe0a0f48bd0f61159e6b7d",
+    "engine_version": null,
+    "git_commit": "b779278b02bf33f5090e90adba287f0b20f22dcc",
+    "git_describe": "v0.1.45.15-2-gb779278b0",
+    "gpu_names": [
+      "Tesla V100-PCIE-16GB"
+    ],
+    "driver_version": "560.76",
+    "python": "3.13.14"
+  },
+  "runtime": {
+    "argv": [
+      "build-win-release-q4lite/strata.exe",
+      "--serve",
+      "--pack",
+      "E:/AI/models/LLM/Qwen4-35B-A3B-UD-Q4_K_S/work/pack-trunk40",
+      "--native",
+      "E:/AI/models/LLM/Qwen4-35B-A3B-UD-Q4_K_S/work/qwen4-35b-a3b-trunk40.gguf",
+      "--native-dense-gguf",
+      "E:/AI/models/LLM/Qwen4-35B-A3B-UD-Q4_K_S/work/qwen4-35b-a3b-trunk40.gguf",
+      "--ple-gguf",
+      "E:/AI/models/LLM/Qwen4-35B-A3B-UD-Q4_K_S/UD-Q4_K_S/Qwen4-35B-A3B-UD-Q4_K_S-00002-of-00002.gguf",
+      "--expert-profile",
+      "C:/Users/$USER/Desktop/Strata-V100/qwen4-profile.bin",
+      "--expert-cache",
+      "3000",
+      "--prefill",
+      "2048",
+      "--spec",
+      "4",
+      "--max-context",
+      "98304",
+      "--kv",
+      "int8",
+      "--vram-reserve-mib",
+      "512",
+      "--ple-io",
+      "ram",
+      "--short-read",
+      "0",
+      "--prompt-cache",
+      "0",
+      "--prompt-cache-every",
+      "0",
+      "--prompt-cache-root",
+      "0",
+      "--conversation-cache-mib",
+      "0"
+    ],
+    "cwd": "C:/Users/$USER/Desktop/Strata-V100",
+    "env_overrides": [],
+    "service_env": {
+      "STRATA_ARENA_LOCK": "0",
+      "STRATA_WATCHDOG_S": "300"
+    },
+    "config_env": {
+      "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+      "CUDA_VISIBLE_DEVICES": "0",
+      "STRATA_NO_ARENA_THP": "1",
+      "STRATA_HC_V100": "1",
+      "STRATA_QFUSE": "1"
+    },
+    "request_mode": "gen",
+    "max_new": 1,
+    "layer_split": "20",
+    "embeddings_file": "$HOME\\Desktop\\Strata-V100\\bench\\results\\2026-12-07-q4lite-cool64-pf2048\\geni-empty.sve",
+    "embeddings_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "prompt_cache": 0,
+    "conversation_cache_mib": 0,
+    "disk_offload": false,
+    "sample_interval_s": 1.0,
+    "cooldown": {
+      "target_c": 55.0,
+      "stable_s": 10.0,
+      "max_s": 900.0,
+      "enabled": false
+    }
+  },
+  "settings_check": {
+    "ok": false,
+    "checks": {
+      "--kv int8": true,
+      "--max-context 524288": false,
+      "--rope-scaling yarn": false,
+      "--rope-scale 2": false,
+      "--spec 8": false,
+      "--vram-reserve-mib 700": false,
+      "--layer-split 20": false,
+      "--prefill auto": false,
+      "--expert-cache auto": false,
+      "--vision": false,
+      "--mtp": false,
+      "--expert-profile": true,
+      "env STRATA_EXPERT_PAIR=1": false,
+      "no conversation disk": true,
+      "prompt-cache 0": true,
+      "conversation-cache-mib 0": true
+    },
+    "values": {
+      "--kv": "int8",
+      "--max-context": "98304",
+      "--rope-scaling": null,
+      "--rope-scale": null,
+      "--spec": "4",
+      "--vram-reserve-mib": "512",
+      "--layer-split": null,
+      "--prefill": "2048",
+      "--expert-cache": "3000",
+      "--prompt-cache": "0",
+      "--conversation-cache-mib": "0"
+    }
+  },
+  "prompt_plan": {
+    "seed": 20261003,
+    "targets": [
+      65536
+    ],
+    "repeats": 1,
+    "pool_tokens": 69773,
+    "prompts": [
+      {
+        "target": 65536,
+        "repeat": 1,
+        "len": 65536,
+        "sha256": "c11cc72ee5c0600367f5ff17e91c202130183ae4269b1581d9c7c013ae3ec823",
+        "first_ids": [
+          58,
+          26157,
+          220,
+          15,
+          16,
+          18,
+          20,
+          17,
+          23,
+          23,
+          65,
+          259
+        ],
+        "last_ids": [
+          1083,
+          9167,
+          220,
+          18
+        ]
+      }
+    ]
+  },
+  "engine_info": {
+    "logit_bias": 1,
+    "context": 98304,
+    "kv": "int8",
+    "kv_resident": 0,
+    "expert_slots": 3020,
+    "expert_cache_mib": 5435,
+    "expert_slots_primary": 3020,
+    "expert_cache_primary_mib": 5435,
+    "spec": 6,
+    "mtp_max": 4,
+    "lookup": 3,
+    "vram_free_mib": 6080,
+    "cvec": 0,
+    "arena_mib": 18432,
+    "pool_workers": 5,
+    "pcie_frac": "0.36",
+    "spec_min_p": "0.00",
+    "conversation_cache_mib": 0,
+    "conversation_cache_slots": 4,
+    "conversation_cache_min_free_mib": 2560,
+    "conversation_cache_min_tokens": 0,
+    "tail_role_token": -1,
+    "vram_elastic": 0,
+    "conversation_cache_disk": 0,
+    "conversation_cache_disk_gib": 0,
+    "conversation_cache_disk_records": 0,
+    "conversation_cache_disk_bytes": 0,
+    "conversation_cache_disk_recoveries": 0,
+    "conversation_cache_disk_corruptions": 0,
+    "conversation_cache_keep_root": 1,
+    "conversation_cache_disk_keep_root": 1,
+    "prefill_cap": 2048,
+    "prefill_stages": 1,
+    "stream_all_min": 1024,
+    "prefill_pipe": 0,
+    "prefill_only": 1,
+    "ppv": 2,
+    "engine": "0.1.45.15"
+  },
+  "startup_wall_s": 17.1,
+  "rows": [
+    {
+      "seq": 1,
+      "target": 65536,
+      "repeat": 1,
+      "prompt_sha256": "c11cc72ee5c0600367f5ff17e91c202130183ae4269b1581d9c7c013ae3ec823",
+      "error": null,
+      "cooldown": {
+        "met": null,
+        "waited_s": 0.0,
+        "temps_c": null,
+        "reason": "disabled"
+      },
+      "request_wall_s": 41.321,
+      "output_ids": [
+        24
+      ],
+      "resume": 0,
+      "reused": 0,
+      "pp": [
+        [
+          "0",
+          "65536",
+          "0"
+        ],
+        [
+          "2048",
+          "65536",
+          "1217",
+          "1683.1"
+        ],
+        [
+          "4096",
+          "65536",
+          "2425",
+          "1688.8"
+        ],
+        [
+          "6144",
+          "65536",
+          "3635",
+          "1690.4"
+        ],
+        [
+          "8192",
+          "65536",
+          "4845",
+          "1690.8"
+        ],
+        [
+          "10240",
+          "65536",
+          "6216",
+          "1647.5"
+        ],
+        [
+          "12288",
+          "65536",
+          "7526",
+          "1632.8"
+        ],
+        [
+          "14336",
+          "65536",
+          "8821",
+          "1625.3"
+        ],
+        [
+          "16384",
+          "65536",
+          "10035",
+          "1632.7"
+        ],
+        [
+          "18432",
+          "65536",
+          "11251",
+          "1638.3"
+        ],
+        [
+          "20480",
+          "65536",
+          "12465",
+          "1643.0"
+        ],
+        [
+          "22528",
+          "65536",
+          "13683",
+          "1646.4"
+        ],
+        [
+          "24576",
+          "65536",
+          "14902",
+          "1649.1"
+        ],
+        [
+          "26624",
+          "65536",
+          "16119",
+          "1651.8"
+        ],
+        [
+          "28672",
+          "65536",
+          "17339",
+          "1653.6"
+        ],
+        [
+          "30720",
+          "65536",
+          "18596",
+          "1652.0"
+        ],
+        [
+          "32768",
+          "65536",
+          "19825",
+          "1652.8"
+        ],
+        [
+          "34816",
+          "65536",
+          "21544",
+          "1616.0"
+        ],
+        [
+          "36864",
+          "65536",
+          "23109",
+          "1595.2"
+        ],
+        [
+          "38912",
+          "65536",
+          "24815",
+          "1568.1"
+        ],
+        [
+          "40960",
+          "65536",
+          "26059",
+          "1571.8"
+        ],
+        [
+          "43008",
+          "65536",
+          "27377",
+          "1571.0"
+        ],
+        [
+          "45056",
+          "65536",
+          "28614",
+          "1574.6"
+        ],
+        [
+          "47104",
+          "65536",
+          "29851",
+          "1578.0"
+        ],
+        [
+          "49152",
+          "65536",
+          "31093",
+          "1580.8"
+        ],
+        [
+          "51200",
+          "65536",
+          "32337",
+          "1583.3"
+        ],
+        [
+          "53248",
+          "65536",
+          "33584",
+          "1585.5"
+        ],
+        [
+          "55296",
+          "65536",
+          "34839",
+          "1587.2"
+        ],
+        [
+          "57344",
+          "65536",
+          "36100",
+          "1588.5"
+        ],
+        [
+          "59392",
+          "65536",
+          "37362",
+          "1589.7"
+        ],
+        [
+          "61440",
+          "65536",
+          "38623",
+          "1590.8"
+        ],
+        [
+          "63488",
+          "65536",
+          "39888",
+          "1591.7"
+        ],
+        [
+          "65535",
+          "65536",
+          "41161",
+          "1592.2"
+        ]
+      ],
+      "gpu_stats": {
+        "0": {
+          "samples": 38,
+          "min_temp_c": 60.0,
+          "max_temp_c": 76.0,
+          "mean_temp_c": 68.87,
+          "max_power_w": 264.93,
+          "max_sm_mhz": 1380.0,
+          "thermal_slowdown_samples": 0,
+          "max_throttle_mask": "0x0000000000000004"
+        }
+      },
+      "generated": 1,
+      "prompt_tokens": 65536,
+      "prompt_ms": 41271.7,
+      "decode_ms": 35.8,
+      "finish": "length",
+      "draft_accepted": 0,
+      "draft_offered": 0,
+      "done_reused": 0,
+      "prompt_read": 65536,
+      "prompt_tps": 1587.92
+    }
+  ],
+  "summary": {
+    "65536": {
+      "repeats": 1,
+      "prompt_tokens": 65536,
+      "prompt_ms_all": [
+        41271.7
+      ],
+      "prompt_ms_median": 41271.7,
+      "prompt_tps_all": [
+        1587.92
+      ],
+      "prompt_tps_median": 1587.92,
+      "output_first_ids": [
+        [
+          24
+        ]
+      ]
+    }
+  },
+  "errors": [],
+  "status": "ok",
+  "finished_epoch_s": 1796701505.529891,
+  "sampler_errors": []
+}

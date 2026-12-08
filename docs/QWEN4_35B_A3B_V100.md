@@ -72,10 +72,11 @@ locked in RAM, `--short-read 0`, thinking off, temperature 0. Single runs, not m
 | chat, 128-token replies (three prompts) | 78.5 / 83.9 / 100.3 tok/s decode with `STRATA_QFUSE`; 73.1 on a 1.3K-token agent turn (base without it: 66.4 / 75.3 / 73.6 / 68.3) |
 | 3,201-token prompt, decode windows | 167.9 tok/s read (19.1 s), 34.4 tok/s on its 24-token reply |
 | 12,655-token prompt, decode windows | 222.8 tok/s read (57.5 s) |
-| 2,048 / 8,192 / 32,768 / 65,536-token prompts, batched (direct protocol) | 1,543 / 1,659 / 1,680 / 1,662 tok/s read |
-| 4,144 / 8,786 / 29,500 / 65,538-token prompts, batched (HTTP, 64-token replies) | 1,467 / 1,524 / 1,646 / 1,253 tok/s read; 60.6 / 78.0 / 78.8 / 72.1 tok/s decode |
-| batched read at 32,768 tokens, `--prefill 4096` / `8192` | 2,369 / 2,875 tok/s read (13.8 / 11.4 s; 66,200 / 35,516 expert blobs against 127,584 at a 2,048 chunk) |
-| batched read at 65,536 tokens, `--prefill 8192` | 1,671 tok/s read (39.2 s; 2,048 and 4,096 chunks read 1,662 and 1,500 tok/s) |
+| 2,048 / 8,192 / 32,768 / 65,536-token prompts, final profile (direct protocol) | 1,536 / 2,939 / 3,064 / 3,054 tok/s read |
+| 4,146 / 8,789 / 29,497 / 65,534-token prompts, final profile (HTTP, 64-token replies) | 2,215 / 2,379 / 2,938 / 2,889 tok/s read; 79.6 / 77.3 / 73.7 / 60.2 tok/s decode |
+| 32,768 tokens, `--prefill 8192`, `STRATA_SELECT_SIMT` off / on | 2,966 / 3,064 tok/s read (11.05 / 10.70 s) |
+| 65,536 tokens, `--prefill 2048` / `8192` | 1,588 / 2,841 tok/s read (41.3 / 23.1 s; `STRATA_SELECT_SIMT` raises the 8,192 row to 3,054) |
+| 65,536 tokens, expert cache 3,020 / 3,711 slots | 2,841 / 2,849 tok/s read: no prefill gain |
 | expert cache, 3.2K read | 72.4 % hits (5,352 / 7,397) |
 | expert cache, first short window | 67.1 % hits (613 / 914) |
 | MTP Q2_0 drafter on vs off | 45.5 vs 58.5 tok/s (the drafter's 1.36 GiB cuts the cache from 6,590 to 5,831 slots) |
@@ -119,8 +120,11 @@ widths now come from `kCompiledGeometry.n_ff`; the default Flash-Next build keep
 FP16 fallback's GU buffer also held T rows instead of the T*K routed rows it is indexed by, and now
 holds T*K. The path
 streams every non-resident expert once per prompt chunk, so its throughput falls as the chunk shrinks:
-`--prefill 2048` reads 32K at about 1,680 tok/s, `--prefill 4096` at about 2,370 tok/s and `--prefill 8192` at about 2,875 tok/s. A larger chunk
-borrows more cache slots from the expert cache, so the two settings trade against each other. See
+`--prefill 2048` reads 64K at 1,588 tok/s and `--prefill 8192` at 2,841 tok/s; `STRATA_SELECT_SIMT=1`
+(the tiled FP32 block scorer, already in the daily Flash-Next profile) adds 7.5 % at 64K, to 3,054.
+The profile ships both. A larger chunk borrows more cache slots from the expert cache, so the two
+settings trade against each other. A V100 that reaches its 83 C limit downclocks hard; all numbers
+above start below 60 C or 61 C. See
 [the benchmark report](../benchmarks/2026-12-07-q4lite-batched-prefill.md) for the method and numbers.
 `STRATA_MMQ_KQ=1` (the K-quant MMQ prompt kernels) measured within noise of the FP16 path on this card.
 

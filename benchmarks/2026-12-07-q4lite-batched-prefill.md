@@ -27,7 +27,8 @@ old rows are not quoted.
 
 `bench/run_v100_prefill.py` with the engine's `--serve` protocol, one cold uncached request per row,
 `--max-new 8`, conversation reuse structurally off. Prompt throughput is the engine's `DONE`
-`prompt_ms`. One engine start per sweep.
+`prompt_ms`. This table is the reference profile (`--prefill 2048`, no `STRATA_SELECT_SIMT`); the
+final profile follows it.
 
 | prompt tokens | prompt ms | prompt tok/s |
 | ---: | ---: | ---: |
@@ -44,21 +45,24 @@ and 222.8 tok/s at 12.7K in `docs/QWEN4_35B_A3B_V100.md`. A same-prompt A/B on t
 through the batched path (1,401.8 tok/s). Before the fix the batched path produced non-finite
 logits.
 
+## Final profile: `--prefill 8192` + `STRATA_SELECT_SIMT=1`
+
 A chunk reads every non-resident expert once, so its size divides the bytes a token streams. The
-same 32,768-token prompt, same engine, only `--prefill` changed:
+tiled FP32 block scorer (`STRATA_SELECT_SIMT=1`, already in the daily Flash-Next profile) removes
+most of the default warp scorer's long-context cost. The GPU was cooled to 60 C or below before
+each run; a V100 that reaches its 83 C limit downclocks to 480-1245 MHz and can halve a row.
 
-| `--prefill` | prompt ms | prompt tok/s | experts streamed |
-| ---: | ---: | ---: | ---: |
-| 2,048 | 19,510.3 | 1,679.5 | 127,584 |
-| 4,096 | 13,832.8 | 2,368.9 | 66,200 |
-| 8,192 | 11,398.1 | 2,874.9 | 35,516 |
+| prompt tokens | prompt ms | prompt tok/s |
+| ---: | ---: | ---: |
+| 2,048 | 1,332.9 | 1,536.5 |
+| 8,192 | 2,787.7 | 2,938.6 |
+| 32,768 | 10,695.0 | 3,063.9 |
+| 65,536 | 21,460.2 | 3,053.8 |
 
-At 65,536 tokens the same settings read in 39,429.7 / 43,683.1 / 39,218.8 ms
-(1,662.1 / 1,500.3 / 1,671.0 tok/s) and streamed 255,168 / 132,400 / 71,032 experts. The 4,096
-chunk is the slow row there; the per-chunk rate falls with context, so the chunk-size choice is
-a throughput/latency-versus-context trade, not a free win. The larger chunk also borrows more
-cache slots from the expert cache (the engine prints the plan: 723 slots at 2,048, 1,055 at
-4,096, 1,535 at 8,192 on this rig).
+At 65,536 tokens the 2,048-token chunk read in 41,271.7 ms (1,587.9 tok/s); the 8,192 chunk
+without the tiled scorer read 23,070.0 ms (2,840.7 tok/s), and with it 21,460.2 ms (3,053.8).
+The 8,192 chunk borrows 1,659 cache slots against 723 at 2,048 (the engine prints the plan).
+A 3,711-slot expert cache read 2,848.6 tok/s at 64K, i.e. no prefill gain over 3,020 slots.
 
 ## HTTP chat requests (template included)
 
@@ -67,13 +71,14 @@ cache slots from the expert cache (the engine prints the plan: 723 slots at 2,04
 
 | prompt tokens | prompt ms | prompt tok/s | decode tok/s |
 | ---: | ---: | ---: | ---: |
-| 4,144 | 2,825.3 | 1,466.7 | 60.6 |
-| 8,786 | 5,763.6 | 1,524.4 | 78.0 |
-| 29,500 | 17,922.3 | 1,646.0 | 78.8 |
-| 65,538 | 52,292.6 | 1,253.3 | 72.1 |
+| 4,146 | 1,871.9 | 2,214.9 | 79.6 |
+| 8,789 | 3,694.3 | 2,379.1 | 77.3 |
+| 29,497 | 10,038.7 | 2,938.3 | 73.7 |
+| 65,534 | 22,687.2 | 2,888.6 | 60.2 |
 
-The 64K row ran last on a warm card; the direct 64K row on a fresh engine reads at 1,662 tok/s.
-Decode is the token path and this change does not touch it; the numbers are shown for context.
+The rows ran 64K first on the coolest card, then 32K, 8K and 4K. The 64K decode is lower because
+its 22.7 s prompt heats the card before the reply; decode is the token path and this change does
+not touch it.
 
 ## Where a chunk's time goes
 

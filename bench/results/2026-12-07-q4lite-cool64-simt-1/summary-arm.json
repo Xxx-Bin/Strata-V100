@@ -1,0 +1,19 @@
+{
+  "65536": {
+    "repeats": 1,
+    "prompt_tokens": 65536,
+    "prompt_ms_all": [
+      21460.2
+    ],
+    "prompt_ms_median": 21460.2,
+    "prompt_tps_all": [
+      3053.84
+    ],
+    "prompt_tps_median": 3053.84,
+    "output_first_ids": [
+      [
+        17
+      ]
+    ]
+  }
+}
