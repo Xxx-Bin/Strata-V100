@@ -1483,7 +1483,10 @@ MoeBufs moe_bufs(size_t T, int64_t n_expert, bool fused, bool compact) {
             // this path; `take`'s 256-byte minimum still hands out the slot every buffer takes.
             return {T * K * GUW, 0, 0, 0};
         }
-        return {(mmq_plan().any ? T * K : T) * GUW, T * K * NFF,
+        // The FP16 fallback and MMQ both place a layer's rows at m.off[e] (expert-prefix sums over T * K routed
+        // pairs), so GU holds T * K rows even when no layer takes MMQ.  It used to hold only T rows in that case,
+        // and the FP16 path's writes past row T landed in Hh/Dm.
+        return {T * K * GUW, T * K * NFF,
                 mmq::q8_bytes((int64_t) (T * K), N), mmq::q8_bytes((int64_t) (T * K), NFF)};
     }
     const size_t ts = (size_t) std::min<int64_t>((int64_t) T, stream_all_min() - 1);   // MMQ's last small chunk
@@ -5603,7 +5606,7 @@ bool Prefill::run_impl(const int64_t* tokens, int64_t n, int64_t pos0, std::stri
                         // Fused buffers contain tables and int8 rows, not floats. Compact/group buffers were
                         // checked per range before reuse. CPU rows at the tail are not written by the GPU.
                         const int64_t gpu_rows = T * K - rows_cpu;
-                        const int64_t bgu = fused_l ? 0 : (compact_l || m.group_cap > 0) ? range_gu_bad : bad(m.GU, (mmq_plan().any ? gpu_rows : T) * GUW),
+                        const int64_t bgu = fused_l ? 0 : (compact_l || m.group_cap > 0) ? range_gu_bad : bad(m.GU, gpu_rows * GUW),
                                       bdm = bad(m.Dm, T * K * N), bbo = bad(m.bo, T * N);
                         const int64_t bh = (fused_l || use_wmma) ? -1 : (compact_l || m.group_cap > 0) ? range_h_bad : (m.H ? bad(m.H, gpu_rows * NFF) : -1);
                         static int64_t reported = -1;

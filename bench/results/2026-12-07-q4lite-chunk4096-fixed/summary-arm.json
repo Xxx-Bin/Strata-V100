@@ -1,0 +1,36 @@
+{
+  "32768": {
+    "repeats": 1,
+    "prompt_tokens": 32768,
+    "prompt_ms_all": [
+      13832.8
+    ],
+    "prompt_ms_median": 13832.8,
+    "prompt_tps_all": [
+      2368.86
+    ],
+    "prompt_tps_median": 2368.86,
+    "output_first_ids": [
+      [
+        28
+      ]
+    ]
+  },
+  "65536": {
+    "repeats": 1,
+    "prompt_tokens": 65536,
+    "prompt_ms_all": [
+      43683.1
+    ],
+    "prompt_ms_median": 43683.1,
+    "prompt_tps_all": [
+      1500.26
+    ],
+    "prompt_tps_median": 1500.26,
+    "output_first_ids": [
+      [
+        15
+      ]
+    ]
+  }
+}
