@@ -1773,24 +1773,24 @@ __dpct_inline__ void blob_dequant_kernel(const uint8_t *__restrict__ blob,
     }
 }
 __dpct_inline__ void swiglu_il_kernel(const float *__restrict__ gu,
-                                      uint16_t *__restrict__ h16, int64_t n) {
+                                      uint16_t *__restrict__ h16, int64_t n, int64_t n_ff) {
     auto item_ct1 = sycl::ext::oneapi::this_work_item::get_nd_item<3>();
     const int64_t i =
         (int64_t)item_ct1.get_group(2) * item_ct1.get_local_range(2) +
         item_ct1.get_local_id(2);
-    if (i >= n * 640) return;
-    const int64_t r = i / 640, k = i % 640;
-    const float g = gu[r * 1280 + 2 * k], u = gu[r * 1280 + 2 * k + 1];
+    if (i >= n * n_ff) return;
+    const int64_t r = i / n_ff, k = i % n_ff;
+    const float g = gu[r * 2 * n_ff + 2 * k], u = gu[r * 2 * n_ff + 2 * k + 1];
     h16[i] = hf_sat(g / (1.0f + sycl::native::exp(-g)) * u);
 }
 __dpct_inline__ void swiglu_pair_kernel(const float *__restrict__ g,
                                         const float *__restrict__ u,
-                                        uint16_t *__restrict__ h16, int64_t n) {
+                                        uint16_t *__restrict__ h16, int64_t n, int64_t n_ff) {
     auto item_ct1 = sycl::ext::oneapi::this_work_item::get_nd_item<3>();
     const int64_t i =
         (int64_t)item_ct1.get_group(2) * item_ct1.get_local_range(2) +
         item_ct1.get_local_id(2);
-    if (i >= n * 640) return;
+    if (i >= n * n_ff) return;
     const float a = g[i];
     h16[i] = hf_sat(a / (1.0f + sycl::native::exp(-a)) * u[i]);
 }
@@ -2778,35 +2778,36 @@ void blob_dequant_f16(const uint8_t* blob, uint16_t* gu16, uint16_t* down16, voi
     }
     check("blob_dequant_f16");
 }
-void swiglu_interleaved(const float* gu, uint16_t* h16, int64_t n, void* stream) {
-    if (n <= 0) return;
+void swiglu_interleaved(const float* gu, uint16_t* h16, int64_t n, int64_t n_ff, void* stream) {
+    if (n <= 0 || n_ff <= 0) return;
     {
         auto exp_props = sycl::ext::oneapi::experimental::properties{
             sycl::ext::oneapi::experimental::use_root_sync};
 
         strata::q_of(stream)
             ->parallel_for<dpct_kernel_name<class swiglu_il_kernel_98d495>>(
-                sycl::nd_range<3>(sycl::range(1, 1, blocks_for(n * 640)) *
+                sycl::nd_range<3>(sycl::range(1, 1, blocks_for(n * n_ff)) *
                                       sycl::range(1, 1, 256),
                                   sycl::range(1, 1, 256)),
                 exp_props, [=](sycl::nd_item<3> item_ct1) {
-                    swiglu_il_kernel(gu, h16, n);
+                    swiglu_il_kernel(gu, h16, n, n_ff);
                 });
     }
     check("swiglu_interleaved");
 }
-void swiglu_pair(const float* g, const float* u, uint16_t* h16, int64_t n, void* stream) {
+void swiglu_pair(const float* g, const float* u, uint16_t* h16, int64_t n, int64_t n_ff, void* stream) {
+    if (n <= 0 || n_ff <= 0) return;
     {
         auto exp_props = sycl::ext::oneapi::experimental::properties{
             sycl::ext::oneapi::experimental::use_root_sync};
 
         strata::q_of(stream)
             ->parallel_for<dpct_kernel_name<class swiglu_pair_kernel_ab28da>>(
-                sycl::nd_range<3>(sycl::range(1, 1, blocks_for(n * 640)) *
+                sycl::nd_range<3>(sycl::range(1, 1, blocks_for(n * n_ff)) *
                                       sycl::range(1, 1, 256),
                                   sycl::range(1, 1, 256)),
                 exp_props, [=](sycl::nd_item<3> item_ct1) {
-                    swiglu_pair_kernel(g, u, h16, n);
+                    swiglu_pair_kernel(g, u, h16, n, n_ff);
                 });
     }
     check("swiglu_pair");

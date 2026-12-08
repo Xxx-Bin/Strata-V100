@@ -28,7 +28,7 @@
   "--ple-io",
   "ram",
   "--short-read",
-  "32768"
+  "0"
  ],
  "cwd": "/path/to/strata-v100",
  "tokenizer": "/path/to/qwen4-35b/pack-trunk40/tokenizer",

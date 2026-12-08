@@ -25,6 +25,7 @@ This directory is the contributor-facing index for Strata benchmark results acro
 | 2 × NVIDIA Tesla V100-PCIE-16GB, Gen3 x4 + x16 | Qwen3.8-Flash-Next | IQ3_S | 0–3K incremental tool-result targets | [Expert-cache admission and exact wide dequantization, 2026-10-21](v100-prefill-cache-admission-2026-10-21.md) |
 | 1–2 × NVIDIA Tesla V100-PCIE-16GB + Ryzen 5 3600 | Qwen3.8-Flash-Next | IQ3_S | 2K / 8K / 32K prefill, 8K MTP | [Repeated expert prefill tiling and copy-overlap comparison, 2026-10-23](v100-iq3_s-prefill-decode-2026-10-23.md) |
 | 2 × NVIDIA Tesla V100-PCIE-16GB, Gen3 x4 + x16 | Qwen3.8-Flash-Next | IQ3_S + TQ6/TQ8 KV | 2K / 8K / 16K / 32K prefill, 122K retrieval | [TurboQuant KV and Volta TQ prompt attention, 2026-10-25](v100-turboquant-2026-10-25.md) |
+| 1 × NVIDIA Tesla V100-PCIE-16GB + Ryzen 5 3600 | Qwen4-35B-A3B | UD-Q4_K_S | 2K / 8K / 32K / 64K prefill | [q4_lite batched prompt path, 2026-12-07](2026-12-07-q4lite-batched-prefill.md) |
 
 ## Contributing results
 1. Run the existing [`bench/run_v100_bench.py`](../bench/run_v100_bench.py) runner for the published workload, or add the closest equivalent runner under `bench/`.
