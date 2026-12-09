@@ -110,23 +110,35 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $ver = (Select-String -Path CMakeLists.txt -Pattern 'project\(strata VERSION ([0-9.]+)\)').Matches[0].Groups[1].Value
+          # The version sits in `project(strata VERSION x.y.z.w LANGUAGES CXX)` - the
+          # capture must NOT require ')' right after the digits (first run: the pattern
+          # matched nothing, Select-String returned $null, indexing it failed).
+          $m = [regex]::Match((Get-Content CMakeLists.txt -Raw), 'project\(strata VERSION ([0-9.]+)')
+          if (-not $m.Success) { throw "engine version not found in CMakeLists.txt" }
+          $ver = $m.Groups[1].Value
           $stage = "$env:RUNNER_TEMP\pkg"
           New-Item -ItemType Directory -Force -Path $stage | Out-Null
           Copy-Item build-cuda12\strata.exe $stage
           if (Test-Path build-cuda12\strata_kq.dll) { Copy-Item build-cuda12\strata_kq.dll $stage }
           # BUILD.json is what get_prebuilt() reads: version vs MIN_ENGINE, archs
-          # vs the PC's cards, source != "local", backend != "hip".
-          @{
-            version = $ver
-            backend = "cuda"
-            archs   = @(70)
-            ptx     = $false
-            source  = "prebuilt"
-            toolkit = 12
-            cuda    = 12
-            vision  = "none"
-          } | ConvertTo-Json -Depth 3 | Set-Content -Encoding utf8 "$stage\BUILD.json"
+          # vs the PC's cards, source != "local", backend != "hip".  Written as a
+          # literal, no BOM: ConvertTo-Json can drop a single-element array's
+          # brackets ("archs": 70 instead of [70]) and setup.py iterates it.
+          $json = @"
+          {
+            "version": "$ver",
+            "backend": "cuda",
+            "archs": [70],
+            "ptx": false,
+            "source": "prebuilt",
+            "toolkit": 12,
+            "cuda": 12,
+            "vision": "none"
+          }
+          "@
+          # .NET WriteAllText: UTF-8 without BOM on every PowerShell (Set-Content
+          # -Encoding utf8NoBOM is pwsh 7 only; a BOM would break json.loads in setup.py).
+          [System.IO.File]::WriteAllText("$stage\BUILD.json", $json)
           Compress-Archive -Path "$stage\*" -DestinationPath strata-windows-x64-cuda12.zip
           "VERSION=$ver" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           Write-Host "packed v$ver : $((Get-Item strata-windows-x64-cuda12.zip).Length / 1MB) MB"
