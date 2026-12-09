@@ -1,0 +1,154 @@
+# Windows engine build: strata.exe (sm_70 / Volta / V100) with the CUDA 12.x toolkit.
+#
+# Mirrors what setup.py's build_engine() does for a local CUDA 12 compile:
+#   -DSTRATA_ENABLE_CUDA=ON -DSTRATA_BUILD_TESTS=OFF -DSTRATA_Q6K_EXPERTS=ON
+#   -DSTRATA_MMQ_KQUANTS=ON -DCMAKE_CUDA_ARCHITECTURES=70 -DSTRATA_EXPERIMENTAL_SM60=ON
+# (engine_defs(): every CUDA 12 engine is the experimental SM60 build - it is also what
+# compiles the Volta prompt-attention path, PR #600, into the binary.)
+# Plus -DSTRATA_PORTABLE=ON: the AVX2 baseline + static MSVC runtime a distributed
+# engine needs (CMakeLists.txt: users then need no Visual C++ redistributable).
+#
+# CUDA 13 must NOT be used: it dropped sm_60/sm_70 and nvcc then fails CMake's
+# compiler test with "compute_70" (see the STRATA_EXPERIMENTAL_SM60 comment in
+# CMakeLists.txt).  12.8 matches the published Linux CUDA 12 release.
+#
+# The zip layout is what setup.py's get_prebuilt() expects: BUILD.json + the engine
+# binaries at the archive root, named strata-windows-x64-cuda12.zip (CUDA12_ASSET).
+# The CUDA runtime DLLs (cudart64_12.dll, cublas64_12.dll) are NOT bundled: the
+# installed engine finds them in the nvidia pip wheels (setup.py cuda_lib_dirs()).
+
+name: Windows engine (CUDA 12, sm_70)
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: Publish the zip as a GitHub release asset (v<version>)
+        type: boolean
+        default: false
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: windows-cuda12-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # Pinned to windows-2022: its MSVC 2022 is inside the range CUDA 12.8.x
+    # supports.  On a newer image (MSVC 19.44+) nvcc can refuse the host
+    # compiler; then add -DCMAKE_CUDA_FLAGS="--allow-unsupported-compiler"
+    # to the configure step below.
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      # The toolkit install takes ~15-25 min on a hosted runner even with
+      # sub-packages only; cache the installed tree to skip it on re-runs.
+      - name: Cache CUDA toolkit
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA\v12.8
+          key: cuda-12.8.1-windows-toolkit
+
+      - name: Install CUDA 12.8.1 toolkit (network installer, toolkit sub-packages only, no driver)
+        if: steps.cache.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $installer = "$env:RUNNER_TEMP\cuda_12.8.1_windows_network.exe"
+          curl.exe -fsSL "https://developer.download.nvidia.com/compute/cuda/12.8.1/network_installers/cuda_12.8.1_windows_network.exe" -o $installer
+          $p = Start-Process -FilePath $installer -Wait -PassThru `
+            -ArgumentList "-s nvcc_12.8 cudart_12.8 cublas_12.8 cublas_dev_12.8 nvml_dev_12.8"
+          if ($p.ExitCode -ne 0) { throw "CUDA 12.8.1 installer failed with exit code $($p.ExitCode)" }
+
+      - name: Put CUDA on PATH
+        shell: pwsh
+        run: |
+          $cuda = "C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA\v12.8"
+          "$cuda\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          "CUDAToolkit_ROOT=$cuda" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      # Ninja (the generator setup.py uses) needs MSVC's environment.
+      - uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Configure
+        shell: pwsh
+        run: |
+          cmake -S . -B build-cuda12 -G Ninja -DCMAKE_BUILD_TYPE=Release `
+            -DSTRATA_ENABLE_CUDA=ON `
+            -DSTRATA_BUILD_TESTS=OFF `
+            -DSTRATA_Q6K_EXPERTS=ON `
+            -DSTRATA_MMQ_KQUANTS=ON `
+            -DSTRATA_PORTABLE=ON `
+            -DSTRATA_EXPERIMENTAL_SM60=ON `
+            -DCMAKE_CUDA_ARCHITECTURES=70 `
+            -DCMAKE_CUDA_COMPILER="$env:CUDAToolkit_ROOT/bin/nvcc.exe"
+          # ggml comes from the pinned llama.cpp commit via FetchContent
+          # (CMakeLists.txt strata_llamacpp) - no STRATA_GGML_DIR needed.
+
+      - name: Build strata + strata_kq
+        shell: pwsh
+        run: |
+          # setup.py retries a failed build once: ptxas under CUDA 12.x
+          # occasionally fails to parse a PTX file it just wrote (issue #45).
+          $j = [Math]::Max(2, [Math]::Floor($env:NUMBER_OF_PROCESSORS / 2))
+          cmake --build build-cuda12 --target strata strata_kq -j $j
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "build failed - retrying once (only what is missing compiles)"
+            cmake --build build-cuda12 --target strata strata_kq -j $j
+          }
+          if ($LASTEXITCODE -ne 0) { throw "engine build failed" }
+          if (-not (Test-Path build-cuda12\strata.exe)) { throw "strata.exe not produced" }
+
+      - name: Package strata-windows-x64-cuda12.zip
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $ver = (Select-String -Path CMakeLists.txt -Pattern 'project\(strata VERSION ([0-9.]+)\)').Matches[0].Groups[1].Value
+          $stage = "$env:RUNNER_TEMP\pkg"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item build-cuda12\strata.exe $stage
+          if (Test-Path build-cuda12\strata_kq.dll) { Copy-Item build-cuda12\strata_kq.dll $stage }
+          # BUILD.json is what get_prebuilt() reads: version vs MIN_ENGINE, archs
+          # vs the PC's cards, source != "local", backend != "hip".
+          @{
+            version = $ver
+            backend = "cuda"
+            archs   = @(70)
+            ptx     = $false
+            source  = "prebuilt"
+            toolkit = 12
+            cuda    = 12
+            vision  = "none"
+          } | ConvertTo-Json -Depth 3 | Set-Content -Encoding utf8 "$stage\BUILD.json"
+          Compress-Archive -Path "$stage\*" -DestinationPath strata-windows-x64-cuda12.zip
+          "VERSION=$ver" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          Write-Host "packed v$ver : $((Get-Item strata-windows-x64-cuda12.zip).Length / 1MB) MB"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: strata-windows-x64-cuda12
+          path: strata-windows-x64-cuda12.zip
+
+      # setup.py checks a downloaded engine's SHA-256 against the GitHub release
+      # API of the repo the URL came from, so publishing to a release of this
+      # (fork's) repo is what makes the zip installable through setup.py.
+      - name: Publish GitHub release
+        if: github.event_name == 'push' || inputs.publish_release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "v$env:VERSION"
+          gh release view $tag 2>$null | Out-Null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag --title "Strata engine $tag (Windows, CUDA 12, sm_70)" `
+              --notes "CI-built Windows engine for Volta (V100) and newer, CUDA 12.x toolkit. Runtime DLLs come from the nvidia pip wheels."
+          }
+          gh release upload $tag strata-windows-x64-cuda12.zip --clobber
